@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Require Node.js 22.12 or later. Older versions are no longer supported.
+- Upgrade the `@mrleebo/prisma-ast` dependency to 0.16, which resolves `npm audit` findings in `lodash`.
+- Support schemas with partial indexes, for example `@@index([tenantId], where: { deletedAt: null })`.
 - Add support for `prisma.config.ts` schema path (Prisma 7+).
 
 ## 0.0.8 (2025-06-10)

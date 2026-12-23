@@ -85,6 +85,26 @@ describe('prisma safety', () => {
     });
 
     describe('safe', () => {
+      it('allows adding a partial index', () => {
+        const prev = getSchema(`
+          model Foo {
+            qid String @id
+            tenantQid String
+            deletedAt DateTime?
+          }
+        `);
+        const current = getSchema(`
+          model Foo {
+            qid String @id
+            tenantQid String
+            deletedAt DateTime?
+            @@index([tenantQid], where: { deletedAt: null })
+            @@unique(where: raw("deleted_at IS NULL"), fields: [tenantQid])
+          }
+        `);
+        expect(listSafetyIssuesBasedOnSchemas(prev, current)).toEqual([]);
+      });
+
       it('allows deleting relation', () => {
         const prev = getSchema(`
         model Foo {
