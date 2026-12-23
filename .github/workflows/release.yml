@@ -4,11 +4,15 @@ on:
   push:
     branches:
       - main
+  # Releases the current version, for example to retry a failed publish.
+  workflow_dispatch:
 
 jobs:
   release:
     permissions:
       contents: write
+      id-token: write
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
@@ -24,7 +28,7 @@ jobs:
           curr="$(jq -r '.version' package.json)"
           git checkout HEAD~1 -- package.json
           prev="$(jq -r '.version' package.json)"
-          if [[ "$curr" != "$prev" ]]; then
+          if [[ "$curr" != "$prev" || "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
             echo "new-version=$curr" >> "$GITHUB_OUTPUT"
           fi
           git checkout HEAD -- package.json
@@ -33,7 +37,7 @@ jobs:
         if: steps.version-check.outputs.new-version
         uses: actions/setup-node@v2
         with:
-          node-version: '22.18.0'
+          node-version: '24'
 
       - name: Enable corepack
         if: steps.version-check.outputs.new-version
@@ -47,11 +51,9 @@ jobs:
         if: steps.version-check.outputs.new-version
         run: yarn build
 
+      # Publishes with npm trusted publishing (OIDC), so no token is needed.
       - name: Publish to NPM
         if: steps.version-check.outputs.new-version
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish
 
       - name: Generate release notes
